@@ -28,7 +28,8 @@
 # to the cmake call.
 
 # Version 2.8.3 introduces CMakeParseArguments.
-cmake_minimum_required(VERSION 3.20)
+set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+cmake_minimum_required(VERSION 2.8.3)
 
 # Select a default compiler because CMake does not respect the PATH environment variable for some generators,
 # e.g. used by existing compute servers in Basel.

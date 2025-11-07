@@ -12,6 +12,12 @@
 
 ## The planners are based on the idea of obtaining multiple solutions by iteratively reformulating planning tasks to restrict the set of valid plans, forbidding previously found ones. Thus, the planners can be referred to as FI-top-k, FI-top-quality, FI-unordered-top-quality, FI-diverse-agl.
 
+## The codebase also includes multiple useful utilities:
+1. Getting the landmarks of a planning problem
+2. Constructing a graph from plans
+3. Constructing graph representations of a planning task
+  3.1 Problem Description Graph (PDG)
+  3.2 Abstract Structure Graph (ASG)
 
 # Installation
 ```
@@ -55,11 +61,23 @@ print(landmarks)
 landmarks = planners.get_landmarks(domain_file=domain_file, problem_file=problem_file, method = 'exhaust')
 print(landmarks)
 
-# Example: create a dot graph 
+# Example: create a dot graph out of plans
 import graphviz
 dot_txt = planners.get_dot(domain_file=domain_file, problem_file=problem_file, plans = plans)
 src = graphviz.Source(dot_txt)
 src.render('plans.gv', view=True)
+
+# Example: get a problem description graph (PDG) in dot format
+import graphviz
+dot_txt = planners.get_PDG(domain_file=domain_file, problem_file=problem_file)
+src = graphviz.Source(dot_txt)
+src.render('PDG.gv', view=True)
+
+# Example: get an abstract structure graph (ASG) in dot format
+import graphviz
+dot_txt = planners.get_ASG(domain_file=domain_file, problem_file=problem_file)
+src = graphviz.Source(dot_txt)
+src.render('ASG.gv', view=True)
 
 ```
 
@@ -114,6 +132,33 @@ src.render('plans.gv', view=True)
   year =         "2020"
 }
 ```
+
+### PDG (this modified version, for original see Pochter et al AAAI 2011)
+```
+@InProceedings{shleyfman-et-al-aaai2015,
+  title =        "Heuristics and Symmetries in Classical Planning",
+  author =       "Alexander Shleyfman and Michael Katz and Malte Helmert and Silvan Sievers and Martin Wehrle",
+  booktitle =    "Proceedings of the Twenty-Ninth {AAAI} Conference on
+                  Artificial Intelligence ({AAAI} 2015)",
+  publisher =    "{AAAI} Press",
+  pages =        "3371--3377",
+  year =         "2015"
+}
+```
+
+### ASG
+```
+@InProceedings{sievers-et-al-icaps2019,
+  title =        "Theoretical Foundations for Structural Symmetries of Lifted {PDDL} Tasks",
+  author =       "Silvan Sievers and Gabriele R{\"o}ger and Martin Wehrle and Michael Katz",
+  booktitle =    "Proceedings of the Twenty-Ninth International Conference on
+                  Automated Planning and Scheduling (ICAPS 2019)",
+  publisher =    "{AAAI} Press",
+  pages =        "446--454",
+  year =         "2019"
+}
+```
+
 
 ## Licensing
 

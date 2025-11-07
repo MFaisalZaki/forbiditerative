@@ -63,59 +63,48 @@ def plan_unordered_topq(domain_file : Path, problem_file : Path, quality_bound :
         return None
 """
 
-def plan_unordered_topq(domain_file : Path, problem_file : Path, quality_bound : float, number_of_plans_bound : Optional[int] = None, timeout: Optional[int] = None) -> dict:
+def plan_unordered_topq(domain_file : Path, problem_file : Path, quality_bound : float, number_of_plans_bound : Optional[int] = None, timeout: Optional[int] = None, suppress_planner_output : Optional[bool] = True) -> dict:
 
     planner_args = ["--planner", "unordered_topq", "--domain", str(domain_file.absolute()), 
-                "--problem", str(problem_file.absolute()), "--quality-bound", str(quality_bound), 
-                "--symmetries", "--use-local-folder", "--clean-local-folder", "--suppress-planners-output", "--plans-as-json"]
-    if number_of_plans_bound:
-        planner_args.extend(["--number-of-plans", str(number_of_plans_bound)])
-    if timeout:
-        planner_args.extend(["--overall-time-limit", str(timeout)])
-    return run_planner(planner_args)
+                "--problem", str(problem_file.absolute()), "--quality-bound", str(quality_bound)]
+
+    return run_planner(extend_args(planner_args, timeout, suppress_planner_output))
 
 
-def plan_submultisets_topq(domain_file : Path, problem_file : Path, quality_bound : float, number_of_plans_bound : Optional[int] = None, timeout: Optional[int] = None) -> dict:
+def plan_submultisets_topq(domain_file : Path, problem_file : Path, quality_bound : float, number_of_plans_bound : Optional[int] = None, timeout: Optional[int] = None, suppress_planner_output : Optional[bool] = True) -> dict:
 
     planner_args = ["--planner", "submultisets_topq", "--domain", str(domain_file.absolute()), 
-                "--problem", str(problem_file.absolute()), "--quality-bound", str(quality_bound), 
-                "--symmetries", "--use-local-folder", "--clean-local-folder", "--suppress-planners-output", "--plans-as-json"]
+                "--problem", str(problem_file.absolute()), "--quality-bound", str(quality_bound)]
     if number_of_plans_bound:
         planner_args.extend(["--number-of-plans", str(number_of_plans_bound)])
-    if timeout:
-        planner_args.extend(["--overall-time-limit", str(timeout)])
-    return run_planner(planner_args)
+    return run_planner(extend_args(planner_args, timeout, suppress_planner_output))
 
 
-def plan_subsets_topq(domain_file : Path, problem_file : Path, quality_bound : float, number_of_plans_bound : Optional[int] = None, timeout: Optional[int] = None) -> dict:
-
+def plan_subsets_topq(domain_file : Path, problem_file : Path, quality_bound : float, number_of_plans_bound : Optional[int] = None, timeout: Optional[int] = None, suppress_planner_output : Optional[bool] = True) -> dict:
     planner_args = ["--planner", "subsets_topq", "--domain", str(domain_file.absolute()), 
-                "--problem", str(problem_file.absolute()), "--quality-bound", str(quality_bound), 
-                "--symmetries", "--use-local-folder", "--clean-local-folder", "--suppress-planners-output", "--plans-as-json"]
+                "--problem", str(problem_file.absolute()), "--quality-bound", str(quality_bound)]
     if number_of_plans_bound:
         planner_args.extend(["--number-of-plans", str(number_of_plans_bound)])
-    if timeout:
-        planner_args.extend(["--overall-time-limit", str(timeout)])
-    return run_planner(planner_args)
+    return run_planner(extend_args(planner_args, timeout, suppress_planner_output))
 
 
-def plan_topk(domain_file : Path, problem_file : Path, number_of_plans_bound : int, timeout: Optional[int] = None) -> dict:
+def plan_topk(domain_file : Path, problem_file : Path, number_of_plans_bound : int, timeout: Optional[int] = None, suppress_planner_output : Optional[bool] = True) -> dict:
     planner_args = ["--planner", "topk", "--domain", str(domain_file.absolute()), 
-                "--problem", str(problem_file.absolute()), "--number-of-plans", str(number_of_plans_bound), 
-                "--symmetries", "--use-local-folder", "--clean-local-folder", "--suppress-planners-output", "--plans-as-json"]
-    if timeout:
-        planner_args.extend(["--overall-time-limit", str(timeout)])
-    return run_planner(planner_args)
+                "--problem", str(problem_file.absolute()), "--number-of-plans", str(number_of_plans_bound)]
+    return run_planner(extend_args(planner_args, timeout, suppress_planner_output))
     
 
-def plan_diverse_agl(domain_file : Path, problem_file : Path, number_of_plans_bound : int, timeout: Optional[int] = None) -> dict:
-    planner_args = ["--planner", "diverse", "--domain", str(domain_file.absolute()), 
-                "--problem", str(problem_file.absolute()), "--number-of-plans", str(number_of_plans_bound), 
-                "--symmetries", "--use-local-folder", "--clean-local-folder", "--suppress-planners-output", "--plans-as-json"]
+def plan_diverse_agl(domain_file : Path, problem_file : Path, number_of_plans_bound : int, timeout: Optional[int] = None, suppress_planner_output : Optional[bool] = True) -> dict:
+    planner_args = ["--planner", "diverse", "--domain", str(domain_file.absolute()), "--problem", str(problem_file.absolute()), "--number-of-plans", str(number_of_plans_bound)]
+    return run_planner(extend_args(planner_args, timeout, suppress_planner_output))
+
+def extend_args(planner_args, timeout: Optional[int] = None, suppress_planner_output : Optional[bool] = True):
+    planner_args.extend(["--symmetries", "--use-local-folder", "--clean-local-folder", "--plans-as-json"])
+    if suppress_planner_output:
+        planner_args.extend(["--suppress-planners-output"])
     if timeout:
         planner_args.extend(["--overall-time-limit", str(timeout)])
-    return run_planner(planner_args)
-
+    return planner_args
 
 def get_landmarks(domain_file : Path, problem_file : Path, method: LandmarkMethods = default_landmark_method) -> dict:
     """Execute the planner on the task, no search."""
@@ -177,3 +166,49 @@ def get_dot(domain_file : Path, problem_file : Path, plans: List[List[str]]) -> 
         logging.error(err.output.decode())
         return None
     
+def get_PDG(domain_file : Path, problem_file : Path) -> str:
+    """Execute the planner on the task, no search."""
+    try:
+        import tempfile
+        with tempfile.TemporaryDirectory() as run_dir:
+
+            # run_dir = Path(tempfile.gettempdir())
+            graph_file = Path(str(run_dir)) / "symmetry-graph.dot"
+
+            command = [str(domain_file.absolute()), str(problem_file.absolute())] + ["--symmetries", 
+                    'sym=structural_symmetries(time_bound=0,search_symmetries=oss,dump_symmetry_graph=true)', 
+                    "--search", 'astar(const(infinity()),symmetries=sym)']
+            subprocess.run([sys.executable, "-B", "-m", "driver.main"] + default_build_args + command, cwd=run_dir, stdout = subprocess.DEVNULL, stderr = subprocess.DEVNULL)
+
+            res = ""
+            if graph_file.is_file() and graph_file.stat().st_size > 0:
+                res = graph_file.read_text(encoding="UTF-8")
+
+            return res
+    
+    except SubprocessError as err:
+        logging.error(err.output.decode())
+        return None
+    
+
+def get_ASG(domain_file : Path, problem_file : Path) -> str:
+    """Execute the planner on the task, no search."""
+    try:
+        import tempfile
+        with tempfile.TemporaryDirectory() as run_dir:
+
+            # run_dir = Path(tempfile.gettempdir())
+            graph_file = Path(str(run_dir)) / "abstract-structure-graph.dot"
+
+            command = [str(domain_file.absolute()), str(problem_file.absolute())] + ["--translate-options", "--compute-abstract-structure-graph", "--only-functions-from-initial-state", "--dump-dot-graph"]
+            subprocess.run([sys.executable, "-B", "-m", "driver.main"] + default_build_args + command, cwd=run_dir, stdout = subprocess.DEVNULL, stderr = subprocess.DEVNULL)
+
+            res = ""
+            if graph_file.is_file() and graph_file.stat().st_size > 0:
+                res = graph_file.read_text(encoding="UTF-8")
+
+            return res
+    
+    except SubprocessError as err:
+        logging.error(err.output.decode())
+        return None
