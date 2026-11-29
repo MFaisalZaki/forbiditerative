@@ -1,53 +1,49 @@
 [build-system]
-requires = ["setuptools", "wheel", "setuptools_scm[toml]"]
+requires = ["setuptools>=64", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "forbiditerative"
-description = "Forbid-Iterative (FI) Planner is an Automated PDDL based planner that includes planners for top-k, top-quality, and diverse computational tasks."
-readme = "README-pypi.md"
+name = "up_fi"
+version = "0.1.0"
+description = "Unified Planning Integration of the Forbid-Iterative (FI) planners"
+readme = "README.md"
 requires-python = ">=3.8"
-license = {file = "LICENSE"}
-keywords = ["planning"]
+license = {text = "GPL-3.0-only"}
 authors = [
-    {name = "Michael Katz", email="michael.katz1@ibm.com"}
+    {name = "Mustafa Faisal"},
 ]
-dependencies = []
-dynamic = ["version"]
-
-
+dependencies = ["unified-planning>=1.0"]
 classifiers = [
-"License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
+    "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
+    "Programming Language :: Python :: 3",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 
 [project.optional-dependencies]
-up = ["unified-planning>=1.0"]
-test = ["pytest", "unified-planning>=1.0"]
+test = ["pytest"]
 
 [project.urls]
-"Homepage" = "https://github.com/IBM/forbiditerative"
-
+Homepage = "https://github.com/MFaisalZaki/forbiditerative"
+"FI planner" = "https://github.com/IBM/forbiditerative"
 
 [tool.setuptools]
-py-modules = ["_custom_build"]
-
-[tool.setuptools.cmdclass]
-build_py = "_custom_build.BuildPy"
-build_ext = "_custom_build.BuildCMakeExt"
-bdist_wheel = "_custom_build.bdist_wheel"
-
-[tool.setuptools.package-data]
-forbiditerative = ["builds/release/bin/**/*", "builds/release/bin/*"]
-driver = ["portfolios/*"]
+py-modules = ["up_fi._custom_build"]
 
 [tool.setuptools.packages.find]
-include = ["forbiditerative*", "driver*", "up_fi*"]
+where = ["."]
+include = ["up_fi"]
 
-[tool.setuptools_scm]
-write_to = "forbiditerative/__version__.py"
+[tool.setuptools.package-data]
+up_fi = ["fi/**/*"]
+
+[tool.setuptools.exclude-package-data]
+up_fi = ["fi/**/__pycache__/*"]
+
+[tool.setuptools.cmdclass]
+build_py = "up_fi._custom_build.install_fi"
+bdist_wheel = "up_fi._custom_build.bdist_wheel"
 
 [tool.pytest.ini_options]
-minversion = "6.0"
-addopts = "-ra -q"
 testpaths = ["tests"]
-

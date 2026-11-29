@@ -23,9 +23,9 @@ from unified_planning.shortcuts import (  # noqa: E402
 import up_fi  # noqa: E402
 
 try:
-    up_fi.find_build_dir()
+    up_fi.get_fi_root()
 except Exception:  # pragma: no cover
-    pytest.skip("FI binaries are not built", allow_module_level=True)
+    pytest.skip("The FI planner is not built", allow_module_level=True)
 
 
 BENCHMARKS = Path(__file__).parent / "benchmark"
@@ -79,8 +79,11 @@ def costs_problem():
     return problem
 
 
-def test_find_build_dir():
-    assert (up_fi.find_build_dir() / "downward").exists()
+def test_bundled_planner():
+    root = up_fi.get_fi_root()
+    assert (root / "builds" / "release" / "bin" / "downward").exists()
+    assert (root / "forbiditerative" / "plan.py").exists()
+    assert (root / "driver" / "main.py").exists()
 
 
 def test_oneshot_topk_is_optimal(logistics):
@@ -178,3 +181,9 @@ def test_factory_registration(logistics):
         assert planner.solve(logistics).plan is not None
     with AnytimePlanner(name="fi-diverse", params={"number_of_plans": 2}) as planner:
         assert len(list(planner.get_solutions(logistics))) == 2
+
+
+def test_upper_case_runs_dir_is_rejected(logistics, monkeypatch, tmp_path):
+    monkeypatch.setenv("UP_FI_RUNS_DIR", str(tmp_path / "Upper"))
+    with pytest.raises(up.exceptions.UPUsageError):
+        up_fi.FITopKPlanner().solve(logistics)
