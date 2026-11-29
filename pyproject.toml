@@ -15,9 +15,14 @@ authors = [
 dependencies = []
 dynamic = ["version"]
 
+
 classifiers = [
 "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
 ]
+
+[project.optional-dependencies]
+up = ["unified-planning>=1.0"]
+test = ["pytest", "unified-planning>=1.0"]
 
 [project.urls]
 "Homepage" = "https://github.com/IBM/forbiditerative"
@@ -36,7 +41,7 @@ forbiditerative = ["builds/release/bin/**/*", "builds/release/bin/*"]
 driver = ["portfolios/*"]
 
 [tool.setuptools.packages.find]
-include = ["forbiditerative*", "driver*"]
+include = ["forbiditerative*", "driver*", "up_fi*"]
 
 [tool.setuptools_scm]
 write_to = "forbiditerative/__version__.py"

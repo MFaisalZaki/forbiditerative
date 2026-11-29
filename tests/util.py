@@ -13,7 +13,7 @@ PlanCategories = Literal['iterative-topk', 'iterative-unordered-topq', 'iterativ
 
 def get_planning_tasks(path: Path) -> List[Tuple[Path, Path]]:
     domain = path / "domain.pddl"
-    return [(domain, problem) for problem in path.glob("p*.pddl")]
+    return [(domain, problem) for problem in sorted(path.glob("p*.pddl"))]
 
 
 def read_plan(plan_file: Path):

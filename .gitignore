@@ -19,3 +19,4 @@ found_plans/
 /misc/autodoc/downward-xmlrpc.secret
 Pipfile
 Pipfile.lock
+forbiditerative/__version__.py

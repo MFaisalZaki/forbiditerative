@@ -93,6 +93,45 @@ For some of the diverse planners, the dependencies are as follows:
 1. Computation of a subset of plans is performed in a post-processing, path to the code should be specified in an environment variable **DIVERSE_SCORE_COMPUTATION_PATH**. The code can be found [here](https://github.com/IBM/diversescore).
 2. Note that for the diversity-bounded diverse planning and for diversity-optimal one the computation in a post-processing requires enabling CPLEX support in Fast Downward (see https://www.fast-downward.org/) and building the post-processing code with LP support.
 
+# Unified Planning integration (`up_fi`)
+The package also ships `up_fi`, a [Unified Planning](https://github.com/aiplan4eu/unified-planning)
+integration of the FI planners (modelled after [up-symk](https://github.com/speckdavid/up-symk)).
+It works on Linux and macOS.
+```bash
+pip install ".[up]"        # compiles the planner and installs unified-planning
+```
+| Engine | Factory name | Parameters | One-shot | Anytime (`get_solutions`) |
+|---|---|---|---|---|
+| `FITopKPlanner` | `fi-topk` | `number_of_plans` | a cost-optimal plan | the `number_of_plans` cheapest plans, cheapest first |
+| `FITopQPlanner` | `fi-topq` | `quality_bound`, `number_of_plans`, `variant` (`unordered`, `subset`, `submultiset`, `topk`, `unordered-topq`) | a cost-optimal plan | all plans of cost <= `quality_bound` x optimal cost |
+| `FIDiversePlanner` | `fi-diverse` | `number_of_plans` | a plan | up to `number_of_plans` plans that differ as action multisets |
+
+All engines also take `symmetries` (default `True`), `reordering`, `upper_bound_on_number_of_plans`,
+`extra_args` (raw `forbiditerative.plan` arguments), `timeout_grace_period` and `verbose`.
+
+```python
+from unified_planning.io import PDDLReader
+from unified_planning.shortcuts import AnytimePlanner
+import up_fi
+
+problem = PDDLReader().parse_problem("domain.pddl", "problem.pddl")
+
+# Directly
+with up_fi.FITopKPlanner(number_of_plans=10) as planner:
+    plans = planner.get_all_plans(problem, timeout=60)
+
+# Through the UP factory
+up_fi.register()
+with AnytimePlanner(name="fi-topq", params={"quality_bound": 1.2}) as planner:
+    for result in planner.get_solutions(problem, timeout=60):
+        print(result.status, result.plan)
+```
+FI produces its plans at the end of the run, so `get_solutions` yields them once the planner has
+finished: every result but the last has status `INTERMEDIATE`, and the last one has the final status.
+If `timeout` expires, the plans found so far are returned and the final status is `TIMEOUT`.
+The engines find the planner binaries in the installed package, in `<repo>/builds/release/bin`
+(after `./build.py`), or in the directory given by the `FI_BUILD_DIR` environment variable.
+
 # Building the package:
 ```bash
 # Testing locally

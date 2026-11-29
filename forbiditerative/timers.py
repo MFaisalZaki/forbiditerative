@@ -26,6 +26,9 @@ class Timer(object):
     def _elapsed_cpu_time(self):
         return  self._clock() - self.start_clock
 
+    def _elapsed_wall_time(self):
+        return time.time() - self.start_time
+
 @contextlib.contextmanager
 def timing(text, block=False):
     timer = Timer()

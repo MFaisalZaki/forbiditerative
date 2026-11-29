@@ -20,7 +20,9 @@ class Planner(object):
 
     def get_remaining_time(self):
         if self._args.overall_time_limit:
-            return int(self._args.overall_time_limit) - self._elapsed_time._elapsed_cpu_time()
+            # Wall-clock time: the driver mostly waits for the external planners,
+            # so this is what a caller imposing a time limit expects.
+            return float(self._args.overall_time_limit) - self._elapsed_time._elapsed_wall_time()
         else:
             return None
 

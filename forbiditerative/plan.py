@@ -12,7 +12,7 @@ import logging
 
 # from forbiditerative import timers
 from forbiditerative import copy_plans
-from forbiditerative.planner_call import make_call, get_base_dir
+from forbiditerative.planner_call import make_call, get_base_dir, install_signal_handlers
 from forbiditerative.iterative import planners, task_manager as tm
 
 
@@ -358,9 +358,11 @@ if __name__ == "__main__":
 
     logging.basicConfig(level=logging.INFO, #level=logging.DEBUG,
                         format="%(levelname)-8s %(message)s",
-                        stream=sys.stdout)
+                        stream=sys.stdout,
+                        force=True)
 
     validate_input(args)
+    install_signal_handlers()
 
     # limits.set_time_limit_in_seconds(parser, args, "overall")
     #limits.set_memory_limit_in_bytes(parser, args, "overall")

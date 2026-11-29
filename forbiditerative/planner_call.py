@@ -1,6 +1,9 @@
 #!/usr/bin/python
 
-import os, sys
+import os
+import signal
+import subprocess
+import sys
 
 def get_script():
     """Get file name of main script."""
@@ -16,16 +19,83 @@ def get_base_dir():
     """Assume that this script always lives in the base dir of the infrastructure."""
     return os.path.abspath(get_script_dir())
 
+# Process (group) of the external planner that is currently running, so that
+# it can be terminated if this driver is interrupted or runs out of time.
+_active_process = None
+
+
+def _popen_group_kwargs():
+    """Start children in their own process group, so that a time-out also
+    kills the grandchildren (the search binary started by fast-downward.py)."""
+    if os.name == "posix":
+        return {"start_new_session": True}
+    return {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
+
+
+def _terminate_process_group(process, grace_period=2.0):
+    if process is None or process.poll() is not None:
+        return
+    try:
+        if os.name == "posix":
+            os.killpg(process.pid, signal.SIGTERM)
+        else:
+            process.terminate()
+        try:
+            process.wait(timeout=grace_period)
+            return
+        except subprocess.TimeoutExpired:
+            pass
+        if os.name == "posix":
+            os.killpg(process.pid, signal.SIGKILL)
+        else:
+            process.kill()
+    except (ProcessLookupError, PermissionError, OSError):
+        pass
+
+
+def terminate_active_process():
+    _terminate_process_group(_active_process)
+
+
+def install_signal_handlers():
+    """Make sure that SIGTERM/SIGINT sent to the driver also stop the external planner."""
+    def handler(signum, frame):
+        terminate_active_process()
+        sys.exit(128 + signum)
+
+    for sig in (getattr(signal, "SIGTERM", None), getattr(signal, "SIGINT", None)):
+        if sig is not None:
+            try:
+                signal.signal(sig, handler)
+            except (ValueError, OSError):
+                # Not in the main thread or not supported on this platform.
+                pass
+
+
 def make_call(command, time_limit, local_folder, enable_output=False):
-    if (sys.version_info > (3, 0)):
-        import subprocess
-    else:
-        import subprocess32 as subprocess
+    global _active_process
     sys.stdout.flush()
-    po = subprocess.check_output(command, timeout=time_limit, cwd=local_folder)
+    if time_limit is not None and time_limit <= 0:
+        raise subprocess.TimeoutExpired(command, 0, output=b"")
+
+    process = subprocess.Popen(command, cwd=local_folder, stdout=subprocess.PIPE, **_popen_group_kwargs())
+    _active_process = process
+    try:
+        try:
+            output, _ = process.communicate(timeout=time_limit)
+        except subprocess.TimeoutExpired:
+            _terminate_process_group(process)
+            output, _ = process.communicate()
+            raise subprocess.TimeoutExpired(command, time_limit, output=output)
+    finally:
+        _active_process = None
+        _terminate_process_group(process)
+
+    if process.returncode != 0:
+        raise subprocess.CalledProcessError(process.returncode, command, output=output)
 
     if enable_output:
-        print(po.decode())
+        print(output.decode())
 
 
 class PlannerCall(object):
@@ -227,7 +297,7 @@ class CerberusPlannerCall(PlannerCall):
         "--evaluator",
         "hlm=lmcount(lm_reasonable_orders_hps(lm_rhw()),pref={pref})".format(**kwargs),
         "--evaluator", 
-        "hrb=RB(dag={dag}, extract_plan=true)".format(**kwargs),
+        "hrb=rb(dag={dag}, extract_plan=true)".format(**kwargs),
         "--evaluator", 
         "hn=novelty(eval=hrb, type=separate_both)",
         "--search", """lazy(open=alt([tiebreaking([hn, hrb]), single(hrb,pref_only=true), single(hlm), single(hlm,pref_only=true)], boost=1000),preferred=[hrb,hlm])""",
@@ -235,7 +305,7 @@ class CerberusPlannerCall(PlannerCall):
         "--evaluator",
         "hlm=lmcount(lm_reasonable_orders_hps(lm_rhw()),transform=adapt_costs(one),pref={pref})".format(**kwargs),
         "--evaluator", 
-        "hrb=RB(dag={dag}, extract_plan=true, transform=adapt_costs(one))".format(**kwargs),
+        "hrb=rb(dag={dag}, extract_plan=true, transform=adapt_costs(one))".format(**kwargs),
         "--evaluator", 
         "hn=novelty(eval=hrb, type=separate_both)",
         "--search", """lazy(open=alt([tiebreaking([hn, hrb]), single(hrb,pref_only=true), single(hlm), single(hlm,pref_only=true)], boost=1000), preferred=[hrb,hlm],
