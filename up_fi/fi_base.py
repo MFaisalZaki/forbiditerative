@@ -331,13 +331,17 @@ class FIMixin(Engine, OneshotPlannerMixin, AnytimePlannerMixin):
 
         timed_out = killed or (timeout is not None and elapsed >= timeout)
         logs = [LogMessage(LogLevel.INFO, out), LogMessage(LogLevel.ERROR, err)]
-        metrics = {"engine_internal_time": str(elapsed), "number_of_plans": str(len(plans))}
+        # "no_more_plans": FI proved that the plans returned are all there are (within
+        # the quality bound, if one was given).
+        no_more_plans = _UNSOLVABLE_MARKER in out
+        metrics = {"engine_internal_time": str(elapsed), "number_of_plans": str(len(plans)),
+                   "no_more_plans": str(no_more_plans)}
 
         if plans:
             final = ResultStatus.TIMEOUT if (timed_out and not oneshot) else self._solved_status(problem)
         elif timed_out:
             final = ResultStatus.TIMEOUT
-        elif _UNSOLVABLE_MARKER in out:
+        elif no_more_plans:
             final = ResultStatus.UNSOLVABLE_PROVEN
         else:
             final = ResultStatus.INTERNAL_ERROR

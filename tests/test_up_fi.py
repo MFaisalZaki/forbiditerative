@@ -121,6 +121,20 @@ def test_topk_with_action_costs():
     assert [a.action.name for a in result.plan.actions] == ["a"]
 
 
+def test_topk_within_a_quality_bound():
+    problem = costs_problem()
+    with up_fi.FITopKPlanner(number_of_plans=10, quality_bound=2.0) as planner:
+        results = list(planner.get_solutions(problem))
+    names = {tuple(a.action.name for a in r.plan.actions) for r in results}
+    assert names == {("a",), ("c", "d"), ("c", "a")}
+    assert results[-1].status == Status.SOLVED_OPTIMALLY
+    assert results[-1].metrics["no_more_plans"] == "True"
+    with up_fi.FITopKPlanner(number_of_plans=2, quality_bound=2.0) as planner:
+        results = list(planner.get_solutions(problem))
+    assert [cost(r.plan) for r in results] == [1, 2]
+    assert results[-1].metrics["no_more_plans"] == "False"
+
+
 @pytest.mark.parametrize("variant", ["unordered", "subset", "submultiset"])
 def test_topq(variant):
     problem = costs_problem()

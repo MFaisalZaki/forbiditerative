@@ -14,12 +14,16 @@ class FITopKPlanner(FIMixin):
 
     As an ``AnytimePlanner``: the ``number_of_plans`` cheapest plans (fewer if fewer
     exist), cheapest first. As a ``OneshotPlanner``: one cost-optimal plan.
+
+    With a ``quality_bound``, only plans of cost at most ``quality_bound`` times the
+    optimal cost are searched for, so the planner stops when there are no more of
+    them instead of going on to ``number_of_plans`` costlier ones.
     """
 
     _fi_planner = "topk"
 
-    def __init__(self, number_of_plans: int = 1, **kwargs):
-        super().__init__(number_of_plans=number_of_plans, **kwargs)
+    def __init__(self, number_of_plans: int = 1, quality_bound: Optional[float] = None, **kwargs):
+        super().__init__(number_of_plans=number_of_plans, quality_bound=quality_bound, **kwargs)
 
     @property
     def name(self) -> str:
@@ -30,7 +34,10 @@ class FITopKPlanner(FIMixin):
         return True
 
     def _planner_args(self, oneshot: bool) -> Dict:
-        return {"number_of_plans": 1 if oneshot else self._number_of_plans}
+        if oneshot:
+            return {"number_of_plans": 1}
+        # FI hands the bound to the search of every iteration after the first.
+        return {"number_of_plans": self._number_of_plans, "quality_bound": self._quality_bound}
 
     def _solved_status(self, problem) -> ResultStatus:
         return ResultStatus.SOLVED_OPTIMALLY if problem.quality_metrics else ResultStatus.SOLVED_SATISFICING

@@ -38,7 +38,7 @@ For an editable install, build the planner in place first:
 
 | Engine | Factory name | Parameters | `solve` (one-shot) | `get_solutions` (anytime) |
 |---|---|---|---|---|
-| `FITopKPlanner` | `fi-topk` | `number_of_plans` | a cost-optimal plan | the `number_of_plans` cheapest plans, cheapest first |
+| `FITopKPlanner` | `fi-topk` | `number_of_plans`, `quality_bound` | a cost-optimal plan | the `number_of_plans` cheapest plans, cheapest first; with a `quality_bound`, only those of cost at most `quality_bound` times the optimal cost |
 | `FITopQPlanner` | `fi-topq` | `quality_bound`, `number_of_plans`, `variant` | a cost-optimal plan | all plans of cost at most `quality_bound` times the optimal cost |
 | `FIDiversePlanner` | `fi-diverse` | `number_of_plans` | a plan | up to `number_of_plans` plans that differ as multisets of actions |
 
@@ -73,6 +73,9 @@ with AnytimePlanner(name="fi-topq", params={"quality_bound": 1.2}) as planner:
     for result in planner.get_solutions(problem, timeout=60):
         print(result.status, result.plan)
 ```
+
+The metrics of the last result include `no_more_plans`: `True` when FI proved that the plans
+returned are all there are (within the quality bound, if one was given).
 
 FI reports its plans when it terminates, so `get_solutions` yields them once the run is over:
 every result except the last has status `INTERMEDIATE`, and the last one carries the final status.
